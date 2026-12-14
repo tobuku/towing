@@ -328,34 +328,33 @@ function ctaBanner(heading, text, btnText, btnHref) {
     '    </section>\n';
 }
 
-function affiliateSection() {
-  return '      <div style="margin-top:48px;">\n' +
-    '        <h2 class="section-title kls-drop">Roadside Emergency Essentials</h2>\n' +
-    '        <div class="affiliate-card kls-fade">\n' +
-    '          <img src="/assets/images/gear/emergency-kit.jpg" alt="Emergency Roadside Kit" width="80" height="80" loading="lazy">\n' +
-    '          <div class="aff-info">\n' +
-    '            <h4>Emergency Roadside Kit</h4>\n' +
-    '            <p>Jumper cables, flashlight, first aid, reflective triangles. Keep one in your trunk.</p>\n' +
-    '          </div>\n' +
-    '          <a class="aff-link" href="https://www.amazon.com/s?k=emergency+roadside+kit&tag=' + AFFILIATE_TAG + '" target="_blank" rel="noopener nofollow">Shop on Amazon</a>\n' +
-    '        </div>\n' +
-    '        <div class="affiliate-card kls-fade">\n' +
-    '          <img src="/assets/images/gear/portable-jump-starters.jpg" alt="Portable Jump Starter" width="80" height="80" loading="lazy">\n' +
-    '          <div class="aff-info">\n' +
-    '            <h4>Portable Jump Starter</h4>\n' +
-    '            <p>Compact battery pack that can jump start your car without another vehicle.</p>\n' +
-    '          </div>\n' +
-    '          <a class="aff-link" href="https://www.amazon.com/s?k=portable+jump+starter&tag=' + AFFILIATE_TAG + '" target="_blank" rel="noopener nofollow">Shop on Amazon</a>\n' +
-    '        </div>\n' +
-    '        <div class="affiliate-card kls-fade">\n' +
-    '          <img src="/assets/images/gear/portable-tire-inflator.jpg" alt="Portable Tire Inflator" width="80" height="80" loading="lazy">\n' +
-    '          <div class="aff-info">\n' +
-    '            <h4>Portable Tire Inflator</h4>\n' +
-    '            <p>Plug into your 12V outlet and inflate a low tire in minutes. No spare needed for slow leaks.</p>\n' +
-    '          </div>\n' +
-    '          <a class="aff-link" href="https://www.amazon.com/s?k=portable+tire+inflator+12v&tag=' + AFFILIATE_TAG + '" target="_blank" rel="noopener nofollow">Shop on Amazon</a>\n' +
-    '        </div>\n' +
-    '      </div>\n';
+function generateListingDescription(biz) {
+  var sentences = [];
+
+  // Opening - vary by availability
+  if (biz.is24) {
+    sentences.push(escapeHTML(biz.name) + ' provides 24-hour towing and roadside assistance in ' + escapeHTML(biz.city) + ', ' + escapeHTML(biz.stateName) + '.');
+  } else if (biz.hoursDisplay && biz.hoursDisplay !== 'Contact for hours') {
+    sentences.push(escapeHTML(biz.name) + ' is a towing and roadside assistance company serving ' + escapeHTML(biz.city) + ', ' + escapeHTML(biz.stateName) + '. Hours: ' + escapeHTML(biz.hoursDisplay) + '.');
+  } else {
+    sentences.push(escapeHTML(biz.name) + ' offers towing and roadside assistance in ' + escapeHTML(biz.city) + ', ' + escapeHTML(biz.stateName) + '.');
+  }
+
+  // Rating
+  if (biz.rating && biz.reviewCount) {
+    sentences.push('Rated ' + escapeHTML(biz.rating) + ' stars based on ' + escapeHTML(biz.reviewCount) + ' customer reviews.');
+  } else if (biz.rating) {
+    sentences.push('Rated ' + escapeHTML(biz.rating) + ' stars by customers.');
+  }
+
+  // Call to action
+  if (biz.phoneFmt) {
+    sentences.push('Call ' + escapeHTML(biz.phoneFmt) + ' for fast, reliable towing service in the ' + escapeHTML(biz.city) + ' area.');
+  } else {
+    sentences.push('Contact them directly for local towing service in ' + escapeHTML(biz.city) + '.');
+  }
+
+  return sentences.join(' ');
 }
 
 // ── State Page Generator ─────────────────────────────────────────────────────
@@ -511,7 +510,6 @@ function generateCityPage(stateData, cityData) {
     '      <div class="listings-grid">\n' +
     listingsHTML +
     '      </div>\n\n' +
-    affiliateSection() +
     '    </div>\n' +
     ctaBanner("Own a Towing Business in " + cityData.name + "?", "Get listed on TowTruck.blog for free.", "List Your Business", "/contact.html") +
     '  </main>\n\n' +
@@ -606,11 +604,11 @@ function generateListingPage(stateData, cityData, biz) {
     '          <span class="listing-hours">' + escapeHTML(biz.hoursDisplay) + '</span>\n' +
     '        </div>\n\n' +
     contactCardHTML + '\n' +
+    '        <p class="listing-description" style="margin:0 0 20px;line-height:1.7;color:#444;">' + generateListingDescription(biz) + '</p>\n\n' +
     '        <div class="service-tags" style="margin-bottom:24px;">\n' +
     tagsHTML +
     '        </div>\n\n' +
     (biz.phoneTel ? '        <div style="text-align:center;margin-top:36px;">\n          <a class="btn primary kls-magnet" href="tel:' + biz.phoneTel + '" style="font-size:1.1rem;padding:18px 48px;">Call ' + escapeHTML(biz.name) + ': ' + escapeHTML(biz.phoneFmt) + '</a>\n        </div>\n\n' : '') +
-    affiliateSection() +
     '      </div>\n' +
     '    </div>\n' +
     ctaBanner("More Towing Companies in " + cityData.name, "Compare all towing companies on the " + cityData.name + " city page.", "View All " + cityData.name + " Listings", "/states/" + stateData.slug + "/" + cityData.slug + "/") +
