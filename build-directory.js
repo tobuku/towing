@@ -13,7 +13,7 @@ var path = require("path");
 var BASE_DIR = path.join(__dirname, "states");
 var CSV_FILE = path.join(__dirname, "towing-data.csv");
 var SITEMAP_FILE = path.join(__dirname, "sitemap.xml");
-var AFFILIATE_TAG = "dwelldoc-20";
+var BASE_URL = "https://towtruck.blog";
 var GA4_ID = "G-0G9EYS155G";
 var HOMEPAGE_FILE = path.join(__dirname, "index.html");
 
@@ -357,6 +357,38 @@ function generateListingDescription(biz) {
   return sentences.join(' ');
 }
 
+function generateCityDescription(stateData, cityData) {
+  var total = cityData.businesses.length;
+  var open24 = cityData.businesses.filter(function(b) { return b.is24; }).length;
+  var rated = cityData.businesses.filter(function(b) { return b.rating; }).length;
+  var sentences = [];
+
+  // Opening
+  if (total === 1) {
+    sentences.push('Find a tow truck in ' + escapeHTML(cityData.name) + ', ' + escapeHTML(stateData.name) + ' with 1 towing company listed below.');
+  } else {
+    sentences.push('Compare ' + total + ' towing companies in ' + escapeHTML(cityData.name) + ', ' + escapeHTML(stateData.name) + '.');
+  }
+
+  // 24-hour availability
+  if (open24 === total && total > 1) {
+    sentences.push('All ' + total + ' are available 24 hours a day.');
+  } else if (open24 === 1) {
+    sentences.push('1 company is available 24 hours a day.');
+  } else if (open24 > 1) {
+    sentences.push(open24 + ' of ' + total + ' companies are available 24 hours a day.');
+  }
+
+  // CTA
+  if (rated > 0) {
+    sentences.push('Check ratings, verify hours, and call directly for fast roadside assistance in the ' + escapeHTML(cityData.name) + ' area.');
+  } else {
+    sentences.push('Verify hours and call directly for fast roadside assistance in the ' + escapeHTML(cityData.name) + ' area.');
+  }
+
+  return sentences.join(' ');
+}
+
 // ── State Page Generator ─────────────────────────────────────────────────────
 
 function generateStatePage(stateData) {
@@ -380,7 +412,7 @@ function generateStatePage(stateData) {
     '  <meta name="viewport" content="width=device-width, initial-scale=1" />\n' +
     '  <title>Tow Truck Companies in ' + escapeHTML(stateData.name) + ' (' + totalBiz + ' Listed)</title>\n' +
     '  <meta name="description" content="Browse ' + totalBiz + ' tow truck companies across ' + cityKeys.length + ' cities in ' + escapeHTML(stateData.name) + '. Compare ratings, check hours, and call directly for roadside assistance." />\n' +
-    '  <link rel="canonical" href="https://www.towtruck.blog/states/' + stateData.slug + '/" />\n' +
+    '  <link rel="canonical" href="https://towtruck.blog/states/' + stateData.slug + '/" />\n' +
     '  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />\n' +
     '  <link rel="stylesheet" href="/style.css" />\n' +
     '  <link rel="stylesheet" href="/directory.css" />\n' +
@@ -389,9 +421,9 @@ function generateStatePage(stateData) {
     '    "@context": "https://schema.org",\n' +
     '    "@type": "BreadcrumbList",\n' +
     '    "itemListElement": [\n' +
-    '      {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.towtruck.blog/"},\n' +
-    '      {"@type": "ListItem", "position": 2, "name": "States", "item": "https://www.towtruck.blog/states/"},\n' +
-    '      {"@type": "ListItem", "position": 3, "name": "' + escapeHTML(stateData.name) + '", "item": "https://www.towtruck.blog/states/' + stateData.slug + '/"}\n' +
+    '      {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://towtruck.blog/"},\n' +
+    '      {"@type": "ListItem", "position": 2, "name": "States", "item": "https://towtruck.blog/states/"},\n' +
+    '      {"@type": "ListItem", "position": 3, "name": "' + escapeHTML(stateData.name) + '", "item": "https://towtruck.blog/states/' + stateData.slug + '/"}\n' +
     '    ]\n' +
     '  }\n' +
     '  </script>\n' +
@@ -462,7 +494,7 @@ function generateCityPage(stateData, cityData) {
   var itemListItems = "";
   for (var j = 0; j < cityData.businesses.length; j++) {
     var biz = cityData.businesses[j];
-    itemListItems += '      {"@type": "ListItem", "position": ' + (j + 1) + ', "url": "https://www.towtruck.blog/states/' + stateData.slug + '/' + cityData.slug + '/' + biz.slug + '/", "name": "' + escapeHTML(biz.name) + '"}';
+    itemListItems += '      {"@type": "ListItem", "position": ' + (j + 1) + ', "url": "https://towtruck.blog/states/' + stateData.slug + '/' + cityData.slug + '/' + biz.slug + '/", "name": "' + escapeHTML(biz.name) + '"}';
     if (j < cityData.businesses.length - 1) itemListItems += ",";
     itemListItems += "\n";
   }
@@ -473,7 +505,7 @@ function generateCityPage(stateData, cityData) {
     '  <meta name="viewport" content="width=device-width, initial-scale=1" />\n' +
     '  <title>' + cityData.businesses.length + ' Tow Truck Companies in ' + escapeHTML(cityData.name) + ', ' + escapeHTML(stateData.abbr) + '</title>\n' +
     '  <meta name="description" content="Compare ' + cityData.businesses.length + ' tow truck companies in ' + escapeHTML(cityData.name) + ', ' + escapeHTML(stateData.name) + '. Ratings, hours, and phone numbers. Find 24-hour towing near you." />\n' +
-    '  <link rel="canonical" href="https://www.towtruck.blog/states/' + stateData.slug + '/' + cityData.slug + '/" />\n' +
+    '  <link rel="canonical" href="https://towtruck.blog/states/' + stateData.slug + '/' + cityData.slug + '/" />\n' +
     '  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />\n' +
     '  <link rel="stylesheet" href="/style.css" />\n' +
     '  <link rel="stylesheet" href="/directory.css" />\n' +
@@ -482,10 +514,10 @@ function generateCityPage(stateData, cityData) {
     '    "@context": "https://schema.org",\n' +
     '    "@type": "BreadcrumbList",\n' +
     '    "itemListElement": [\n' +
-    '      {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.towtruck.blog/"},\n' +
-    '      {"@type": "ListItem", "position": 2, "name": "States", "item": "https://www.towtruck.blog/states/"},\n' +
-    '      {"@type": "ListItem", "position": 3, "name": "' + escapeHTML(stateData.name) + '", "item": "https://www.towtruck.blog/states/' + stateData.slug + '/"},\n' +
-    '      {"@type": "ListItem", "position": 4, "name": "' + escapeHTML(cityData.name) + '", "item": "https://www.towtruck.blog/states/' + stateData.slug + '/' + cityData.slug + '/"}\n' +
+    '      {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://towtruck.blog/"},\n' +
+    '      {"@type": "ListItem", "position": 2, "name": "States", "item": "https://towtruck.blog/states/"},\n' +
+    '      {"@type": "ListItem", "position": 3, "name": "' + escapeHTML(stateData.name) + '", "item": "https://towtruck.blog/states/' + stateData.slug + '/"},\n' +
+    '      {"@type": "ListItem", "position": 4, "name": "' + escapeHTML(cityData.name) + '", "item": "https://towtruck.blog/states/' + stateData.slug + '/' + cityData.slug + '/"}\n' +
     '    ]\n' +
     '  }\n' +
     '  </script>\n' +
@@ -506,7 +538,7 @@ function generateCityPage(stateData, cityData) {
     '        <a href="/">Home</a><span class="sep">/</span><a href="/states/">States</a><span class="sep">/</span><a href="/states/' + stateData.slug + '/">' + escapeHTML(stateData.name) + '</a><span class="sep">/</span><strong>' + escapeHTML(cityData.name) + '</strong>\n' +
     '      </div>\n\n' +
     '      <h1 class="kls-drop" style="text-align:center;margin-bottom:10px;">Tow Truck Companies in ' + escapeHTML(cityData.name) + ', ' + escapeHTML(stateData.abbr) + '</h1>\n' +
-    '      <p class="section-sub">Compare ' + cityData.businesses.length + ' towing companies in ' + escapeHTML(cityData.name) + '. Check ratings, hours, and services, then call directly.</p>\n\n' +
+    '      <p class="section-sub">' + generateCityDescription(stateData, cityData) + '</p>\n\n' +
     '      <div class="listings-grid">\n' +
     listingsHTML +
     '      </div>\n\n' +
@@ -561,7 +593,7 @@ function generateListingPage(stateData, cityData, biz) {
     '    },\n' +
     (biz.phoneTel ? '    "telephone": "+' + biz.phoneTel + '",\n' : '') +
     (biz.rating && biz.reviewCount ? '    "aggregateRating": {"@type": "AggregateRating", "ratingValue": "' + escapeHTML(biz.rating) + '", "reviewCount": "' + escapeHTML(biz.reviewCount) + '", "bestRating": "5"},\n' : '') +
-    '    "url": "https://www.towtruck.blog/states/' + stateData.slug + '/' + cityData.slug + '/' + biz.slug + '/"\n' +
+    '    "url": "https://towtruck.blog/states/' + stateData.slug + '/' + cityData.slug + '/' + biz.slug + '/"\n' +
     '  }\n';
 
   var html = '<!DOCTYPE html>\n<html lang="en">\n<head>\n' +
@@ -570,7 +602,7 @@ function generateListingPage(stateData, cityData, biz) {
     '  <meta name="viewport" content="width=device-width, initial-scale=1" />\n' +
     '  <title>' + escapeHTML(biz.name) + ', ' + escapeHTML(biz.city) + ', ' + escapeHTML(biz.state) + (biz.rating ? ' (' + biz.rating + ' Stars)' : '') + '</title>\n' +
     '  <meta name="description" content="' + escapeHTML(biz.name) + ' in ' + escapeHTML(biz.city) + ', ' + escapeHTML(stateData.name) + '.' + (biz.rating ? ' ' + biz.rating + ' stars.' : '') + ' Towing and roadside assistance.' + (biz.phoneFmt ? ' Call ' + biz.phoneFmt + '.' : '') + '" />\n' +
-    '  <link rel="canonical" href="https://www.towtruck.blog/states/' + stateData.slug + '/' + cityData.slug + '/' + biz.slug + '/" />\n' +
+    '  <link rel="canonical" href="https://towtruck.blog/states/' + stateData.slug + '/' + cityData.slug + '/' + biz.slug + '/" />\n' +
     '  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />\n' +
     '  <link rel="stylesheet" href="/style.css" />\n' +
     '  <link rel="stylesheet" href="/directory.css" />\n' +
@@ -579,11 +611,11 @@ function generateListingPage(stateData, cityData, biz) {
     '    "@context": "https://schema.org",\n' +
     '    "@type": "BreadcrumbList",\n' +
     '    "itemListElement": [\n' +
-    '      {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.towtruck.blog/"},\n' +
-    '      {"@type": "ListItem", "position": 2, "name": "States", "item": "https://www.towtruck.blog/states/"},\n' +
-    '      {"@type": "ListItem", "position": 3, "name": "' + escapeHTML(stateData.name) + '", "item": "https://www.towtruck.blog/states/' + stateData.slug + '/"},\n' +
-    '      {"@type": "ListItem", "position": 4, "name": "' + escapeHTML(cityData.name) + '", "item": "https://www.towtruck.blog/states/' + stateData.slug + '/' + cityData.slug + '/"},\n' +
-    '      {"@type": "ListItem", "position": 5, "name": "' + escapeHTML(biz.name) + '", "item": "https://www.towtruck.blog/states/' + stateData.slug + '/' + cityData.slug + '/' + biz.slug + '/"}\n' +
+    '      {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://towtruck.blog/"},\n' +
+    '      {"@type": "ListItem", "position": 2, "name": "States", "item": "https://towtruck.blog/states/"},\n' +
+    '      {"@type": "ListItem", "position": 3, "name": "' + escapeHTML(stateData.name) + '", "item": "https://towtruck.blog/states/' + stateData.slug + '/"},\n' +
+    '      {"@type": "ListItem", "position": 4, "name": "' + escapeHTML(cityData.name) + '", "item": "https://towtruck.blog/states/' + stateData.slug + '/' + cityData.slug + '/"},\n' +
+    '      {"@type": "ListItem", "position": 5, "name": "' + escapeHTML(biz.name) + '", "item": "https://towtruck.blog/states/' + stateData.slug + '/' + cityData.slug + '/' + biz.slug + '/"}\n' +
     '    ]\n' +
     '  }\n' +
     '  </script>\n' +
@@ -623,28 +655,28 @@ function generateListingPage(stateData, cityData, biz) {
 
 function generateSitemap(states) {
   var urls = [];
-  urls.push({ loc: "https://www.towtruck.blog/", priority: "1.0", freq: "weekly" });
-  urls.push({ loc: "https://www.towtruck.blog/states/", priority: "0.9", freq: "weekly" });
-  urls.push({ loc: "https://www.towtruck.blog/about.html", priority: "0.6", freq: "monthly" });
-  urls.push({ loc: "https://www.towtruck.blog/contact.html", priority: "0.7", freq: "monthly" });
-  urls.push({ loc: "https://www.towtruck.blog/pricing.html", priority: "0.8", freq: "monthly" });
-  urls.push({ loc: "https://www.towtruck.blog/faq.html", priority: "0.6", freq: "monthly" });
-  urls.push({ loc: "https://www.towtruck.blog/privacy.html", priority: "0.3", freq: "yearly" });
-  urls.push({ loc: "https://www.towtruck.blog/terms.html", priority: "0.3", freq: "yearly" });
+  urls.push({ loc: "https://towtruck.blog/", priority: "1.0", freq: "weekly" });
+  urls.push({ loc: "https://towtruck.blog/states/", priority: "0.9", freq: "weekly" });
+  urls.push({ loc: "https://towtruck.blog/about.html", priority: "0.6", freq: "monthly" });
+  urls.push({ loc: "https://towtruck.blog/contact.html", priority: "0.7", freq: "monthly" });
+  urls.push({ loc: "https://towtruck.blog/pricing.html", priority: "0.8", freq: "monthly" });
+  urls.push({ loc: "https://towtruck.blog/faq.html", priority: "0.6", freq: "monthly" });
+  urls.push({ loc: "https://towtruck.blog/privacy.html", priority: "0.3", freq: "yearly" });
+  urls.push({ loc: "https://towtruck.blog/terms.html", priority: "0.3", freq: "yearly" });
 
   var stateKeys = Object.keys(states).sort();
   for (var s = 0; s < stateKeys.length; s++) {
     var state = states[stateKeys[s]];
-    urls.push({ loc: "https://www.towtruck.blog/states/" + state.slug + "/", priority: "0.8", freq: "weekly" });
+    urls.push({ loc: "https://towtruck.blog/states/" + state.slug + "/", priority: "0.8", freq: "weekly" });
 
     var cityKeys = Object.keys(state.cities).sort();
     for (var c = 0; c < cityKeys.length; c++) {
       var city = state.cities[cityKeys[c]];
-      urls.push({ loc: "https://www.towtruck.blog/states/" + state.slug + "/" + city.slug + "/", priority: "0.8", freq: "weekly" });
+      urls.push({ loc: "https://towtruck.blog/states/" + state.slug + "/" + city.slug + "/", priority: "0.8", freq: "weekly" });
 
       for (var b = 0; b < city.businesses.length; b++) {
         var biz = city.businesses[b];
-        urls.push({ loc: "https://www.towtruck.blog/states/" + state.slug + "/" + city.slug + "/" + biz.slug + "/", priority: "0.7", freq: "monthly" });
+        urls.push({ loc: "https://towtruck.blog/states/" + state.slug + "/" + city.slug + "/" + biz.slug + "/", priority: "0.7", freq: "monthly" });
       }
     }
   }
