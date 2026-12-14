@@ -293,6 +293,15 @@ function footerHTML(stateLinks) {
     '        </ul>\n' +
     '      </div>\n' +
     '      <div class="footer-col">\n' +
+    '        <h4>Guides</h4>\n' +
+    '        <ul>\n' +
+    '          <li><a href="/what-to-do-car-breakdown.html">Car Breakdown Guide</a></li>\n' +
+    '          <li><a href="/best-ways-to-find-a-tow-truck.html">Find a Tow Truck</a></li>\n' +
+    '          <li><a href="/vehicle-shipping.html">Vehicle Shipping</a></li>\n' +
+    '          <li><a href="/faq.html">FAQ</a></li>\n' +
+    '        </ul>\n' +
+    '      </div>\n' +
+    '      <div class="footer-col">\n' +
     '        <h4>Company</h4>\n' +
     '        <ul>\n' +
     '          <li><a href="/about.html">About</a></li>\n' +
@@ -387,6 +396,95 @@ function generateCityDescription(stateData, cityData) {
   }
 
   return sentences.join(' ');
+}
+
+function generateCityFAQ(stateData, cityData) {
+  var total = cityData.businesses.length;
+  var open24 = cityData.businesses.filter(function(b) { return b.is24; }).length;
+  var topRated = cityData.businesses.filter(function(b) { return b.rating; }).sort(function(a, b) {
+    return (parseFloat(b.rating) || 0) - (parseFloat(a.rating) || 0);
+  })[0];
+
+  var q1 = 'How many towing companies are in ' + cityData.name + ', ' + stateData.name + '?';
+  var a1 = 'There ' + (total === 1 ? 'is 1 towing company' : 'are ' + total + ' towing companies') + ' listed in ' + cityData.name + ', ' + stateData.name + ' on TowTruck.blog.';
+
+  var q2 = 'Is there 24-hour towing available in ' + cityData.name + '?';
+  var a2 = open24 > 0
+    ? 'Yes. ' + open24 + ' of ' + total + ' towing ' + (open24 === 1 ? 'company' : 'companies') + ' in ' + cityData.name + ' ' + (open24 === 1 ? 'is' : 'are') + ' available 24 hours a day.'
+    : 'Check individual listings for current hours, as availability may vary. Call ahead to confirm 24-hour service.';
+
+  var q3 = 'What is the top-rated towing company in ' + cityData.name + '?';
+  var a3 = topRated
+    ? escapeHTML(topRated.name) + ' is among the top-rated towing companies in ' + escapeHTML(cityData.name) + ' with a ' + topRated.rating + '-star rating' + (topRated.reviewCount ? ' based on ' + topRated.reviewCount + ' reviews' : '') + '.'
+    : 'Browse listings below to compare towing companies in ' + escapeHTML(cityData.name) + ' and find the best fit for your needs.';
+
+  var q4 = 'How do I find a tow truck in ' + cityData.name + ', ' + stateData.name + '?';
+  var a4 = 'Browse the listings on this page, check availability and ratings, then call directly. For emergencies, look for companies marked 24-Hour.';
+
+  var faqSchema = '  {\n' +
+    '    "@context": "https://schema.org",\n' +
+    '    "@type": "FAQPage",\n' +
+    '    "mainEntity": [\n' +
+    '      {"@type": "Question", "name": "' + q1.replace(/"/g, '\\"') + '", "acceptedAnswer": {"@type": "Answer", "text": "' + a1.replace(/"/g, '\\"') + '"}},\n' +
+    '      {"@type": "Question", "name": "' + q2.replace(/"/g, '\\"') + '", "acceptedAnswer": {"@type": "Answer", "text": "' + a2.replace(/"/g, '\\"') + '"}},\n' +
+    '      {"@type": "Question", "name": "' + q3.replace(/"/g, '\\"') + '", "acceptedAnswer": {"@type": "Answer", "text": "' + a3.replace(/&amp;/g, '&').replace(/"/g, '\\"') + '"}},\n' +
+    '      {"@type": "Question", "name": "' + q4.replace(/"/g, '\\"') + '", "acceptedAnswer": {"@type": "Answer", "text": "' + a4.replace(/"/g, '\\"') + '"}}\n' +
+    '    ]\n' +
+    '  }\n';
+
+  var faqHTML =
+    '    <section class="faq-section" style="max-width:760px;margin:48px auto 0;">\n' +
+    '      <h2 class="section-title kls-drop">Frequently Asked Questions</h2>\n' +
+    '      <div class="faq-item" style="border-bottom:1px solid #eee;padding:16px 0;">\n' +
+    '        <h3 style="font-size:1rem;margin:0 0 6px;">' + escapeHTML(q1) + '</h3>\n' +
+    '        <p style="margin:0;color:#555;">' + escapeHTML(a1) + '</p>\n' +
+    '      </div>\n' +
+    '      <div class="faq-item" style="border-bottom:1px solid #eee;padding:16px 0;">\n' +
+    '        <h3 style="font-size:1rem;margin:0 0 6px;">' + escapeHTML(q2) + '</h3>\n' +
+    '        <p style="margin:0;color:#555;">' + escapeHTML(a2) + '</p>\n' +
+    '      </div>\n' +
+    '      <div class="faq-item" style="border-bottom:1px solid #eee;padding:16px 0;">\n' +
+    '        <h3 style="font-size:1rem;margin:0 0 6px;">' + escapeHTML(q3) + '</h3>\n' +
+    '        <p style="margin:0;color:#555;">' + a3 + '</p>\n' +
+    '      </div>\n' +
+    '      <div class="faq-item" style="padding:16px 0;">\n' +
+    '        <h3 style="font-size:1rem;margin:0 0 6px;">' + escapeHTML(q4) + '</h3>\n' +
+    '        <p style="margin:0;color:#555;">' + escapeHTML(a4) + '</p>\n' +
+    '      </div>\n' +
+    '    </section>\n';
+
+  return { schema: faqSchema, html: faqHTML };
+}
+
+function generateNearbyCities(stateData, currentCitySlug) {
+  var cityKeys = Object.keys(stateData.cities).filter(function(k) { return k !== currentCitySlug; });
+  // Sort by business count descending, take top 5
+  cityKeys.sort(function(a, b) {
+    return stateData.cities[b].businesses.length - stateData.cities[a].businesses.length;
+  });
+  var nearby = cityKeys.slice(0, 5);
+  if (nearby.length === 0) return '';
+
+  var linksHTML = '';
+  for (var i = 0; i < nearby.length; i++) {
+    var c = stateData.cities[nearby[i]];
+    linksHTML += '        <a class="city-card kls-fade" href="/states/' + stateData.slug + '/' + c.slug + '/" style="text-align:center;padding:14px 20px;">\n' +
+      '          <strong>' + escapeHTML(c.name) + '</strong>\n' +
+      '          <span class="city-count" style="display:block;">' + c.businesses.length + ' listing' + (c.businesses.length === 1 ? '' : 's') + '</span>\n' +
+      '        </a>\n';
+  }
+
+  return '    <section style="max-width:960px;margin:0 auto;padding:0 20px 48px;">\n' +
+    '      <h2 class="section-title kls-drop">More Towing in ' + escapeHTML(stateData.name) + '</h2>\n' +
+    '      <div class="cities-grid">\n' +
+    linksHTML +
+    '      </div>\n' +
+    '    </section>\n';
+}
+
+function buildOpeningHours(biz) {
+  if (!biz.is24) return '';
+  return '    "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"], "opens": "00:00", "closes": "23:59"}],\n';
 }
 
 // ── State Page Generator ─────────────────────────────────────────────────────
@@ -499,12 +597,15 @@ function generateCityPage(stateData, cityData) {
     itemListItems += "\n";
   }
 
+  var faq = generateCityFAQ(stateData, cityData);
+  var nearbyCities = generateNearbyCities(stateData, cityData.slug);
+
   var html = '<!DOCTYPE html>\n<html lang="en">\n<head>\n' +
     ga4Snippet() +
     '  <meta charset="UTF-8" />\n' +
     '  <meta name="viewport" content="width=device-width, initial-scale=1" />\n' +
-    '  <title>' + cityData.businesses.length + ' Tow Truck Companies in ' + escapeHTML(cityData.name) + ', ' + escapeHTML(stateData.abbr) + '</title>\n' +
-    '  <meta name="description" content="Compare ' + cityData.businesses.length + ' tow truck companies in ' + escapeHTML(cityData.name) + ', ' + escapeHTML(stateData.name) + '. Ratings, hours, and phone numbers. Find 24-hour towing near you." />\n' +
+    '  <title>Towing Companies in ' + escapeHTML(cityData.name) + ', ' + escapeHTML(stateData.abbr) + ' | ' + cityData.businesses.length + ' Local Services</title>\n' +
+    '  <meta name="description" content="Find towing companies in ' + escapeHTML(cityData.name) + ', ' + escapeHTML(stateData.name) + '. Compare ' + cityData.businesses.length + ' local tow truck services - ratings, phone numbers, and 24-hour availability. Call directly for fast roadside help." />\n' +
     '  <link rel="canonical" href="https://towtruck.blog/states/' + stateData.slug + '/' + cityData.slug + '/" />\n' +
     '  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />\n' +
     '  <link rel="stylesheet" href="/style.css" />\n' +
@@ -531,6 +632,9 @@ function generateCityPage(stateData, cityData) {
     '    ]\n' +
     '  }\n' +
     '  </script>\n' +
+    '  <script type="application/ld+json">\n' +
+    faq.schema +
+    '  </script>\n' +
     '</head>\n<body>\n\n' +
     headerHTML() +
     '\n  <main>\n    <div class="container">\n' +
@@ -542,8 +646,10 @@ function generateCityPage(stateData, cityData) {
     '      <div class="listings-grid">\n' +
     listingsHTML +
     '      </div>\n\n' +
+    faq.html +
     '    </div>\n' +
     ctaBanner("Own a Towing Business in " + cityData.name + "?", "Get listed on TowTruck.blog for free.", "List Your Business", "/contact.html") +
+    nearbyCities +
     '  </main>\n\n' +
     footerHTML() +
     '</body>\n</html>\n';
@@ -593,6 +699,9 @@ function generateListingPage(stateData, cityData, biz) {
     '    },\n' +
     (biz.phoneTel ? '    "telephone": "+' + biz.phoneTel + '",\n' : '') +
     (biz.rating && biz.reviewCount ? '    "aggregateRating": {"@type": "AggregateRating", "ratingValue": "' + escapeHTML(biz.rating) + '", "reviewCount": "' + escapeHTML(biz.reviewCount) + '", "bestRating": "5"},\n' : '') +
+    buildOpeningHours(biz) +
+    '    "areaServed": {"@type": "City", "name": "' + escapeHTML(biz.city) + ', ' + escapeHTML(biz.state) + '"},\n' +
+    '    "serviceType": "Towing and Roadside Assistance",\n' +
     '    "url": "https://towtruck.blog/states/' + stateData.slug + '/' + cityData.slug + '/' + biz.slug + '/"\n' +
     '  }\n';
 
@@ -600,8 +709,8 @@ function generateListingPage(stateData, cityData, biz) {
     ga4Snippet() +
     '  <meta charset="UTF-8" />\n' +
     '  <meta name="viewport" content="width=device-width, initial-scale=1" />\n' +
-    '  <title>' + escapeHTML(biz.name) + ', ' + escapeHTML(biz.city) + ', ' + escapeHTML(biz.state) + (biz.rating ? ' (' + biz.rating + ' Stars)' : '') + '</title>\n' +
-    '  <meta name="description" content="' + escapeHTML(biz.name) + ' in ' + escapeHTML(biz.city) + ', ' + escapeHTML(stateData.name) + '.' + (biz.rating ? ' ' + biz.rating + ' stars.' : '') + ' Towing and roadside assistance.' + (biz.phoneFmt ? ' Call ' + biz.phoneFmt + '.' : '') + '" />\n' +
+    '  <title>' + escapeHTML(biz.name) + ' - ' + (biz.is24 ? '24-Hour ' : '') + 'Towing in ' + escapeHTML(biz.city) + ', ' + escapeHTML(biz.state) + (biz.rating ? ' | ' + biz.rating + ' Stars' : '') + '</title>\n' +
+    '  <meta name="description" content="' + escapeHTML(biz.name) + ' - ' + (biz.is24 ? '24-hour towing and roadside assistance' : 'towing and roadside assistance') + ' in ' + escapeHTML(biz.city) + ', ' + escapeHTML(stateData.name) + '.' + (biz.rating ? ' Rated ' + biz.rating + ' stars.' : '') + (biz.phoneFmt ? ' Call ' + biz.phoneFmt + ' now.' : '') + '" />\n' +
     '  <link rel="canonical" href="https://towtruck.blog/states/' + stateData.slug + '/' + cityData.slug + '/' + biz.slug + '/" />\n' +
     '  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />\n' +
     '  <link rel="stylesheet" href="/style.css" />\n' +
@@ -663,6 +772,9 @@ function generateSitemap(states) {
   urls.push({ loc: "https://towtruck.blog/faq.html", priority: "0.6", freq: "monthly" });
   urls.push({ loc: "https://towtruck.blog/privacy.html", priority: "0.3", freq: "yearly" });
   urls.push({ loc: "https://towtruck.blog/terms.html", priority: "0.3", freq: "yearly" });
+  urls.push({ loc: "https://towtruck.blog/best-ways-to-find-a-tow-truck.html", priority: "0.8", freq: "monthly" });
+  urls.push({ loc: "https://towtruck.blog/vehicle-shipping.html", priority: "0.7", freq: "monthly" });
+  urls.push({ loc: "https://towtruck.blog/what-to-do-car-breakdown.html", priority: "0.8", freq: "monthly" });
 
   var stateKeys = Object.keys(states).sort();
   for (var s = 0; s < stateKeys.length; s++) {
